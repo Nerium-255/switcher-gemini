@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master, voice-ko]
+    paths-ignore: ['helpers/**', '.github/workflows/helpers.yml', '.github/workflows/build_apk.yml']
 
 jobs:
   build:

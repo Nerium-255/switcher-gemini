@@ -1,0 +1,25 @@
+name: Switcher voice and routine helpers
+on:
+  push:
+    branches: [voice-ko]
+    paths: ['helpers/**', '.github/workflows/helpers.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  helpers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: bash build.sh
+        working-directory: helpers
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Switcher-Helpers
+          path: helpers/out/*.apk
+          if-no-files-found: error
