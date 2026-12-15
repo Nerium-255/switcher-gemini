@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'voice.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -24,9 +25,7 @@ void main() {
     };
 
     runApp(const MyApp());
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await _widgetChannel.invokeMethod<void>('ready');
-    });
+
   }, (error, stack) async {
     // Save last error to SharedPreferences for postmortem
     try {
@@ -42,8 +41,15 @@ void main() {
   });
 }
 
+Future<void> Function()? voiceRequest;
+bool manualBusy = false;
+
 Future<dynamic> _handleWidgetAction(MethodCall call) async {
-  if (call.method != 'widgetAction') return false;
+  if (call.method == 'voice') {
+    await voiceRequest?.call();
+    return true;
+  }
+  if (manualBusy || call.method != 'widgetAction') return false;
   final action = call.arguments;
   if (action is! String || !RegExp(r'^[12]_(on|off)$').hasMatch(action)) return false;
   final parts = action.split('_');
@@ -202,11 +208,18 @@ class _HomePageState extends State<HomePage> {
     // Update UI when widget-triggered processing starts/stops
     _widgetListener = () => setState(() {});
     widgetProcessing.addListener(_widgetListener);
-    _loadSettings();
+    voiceRequest = _listen;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _loadSettings();
+      if (!mounted) return;
+      final automatic = await _widgetChannel.invokeMethod<bool>('ready');
+      if (mounted && automatic == true) await _listen();
+    });
   }
 
   @override
   void dispose() {
+    voiceRequest = null;
     widgetProcessing.removeListener(_widgetListener);
     _scanSub?.cancel();
     _macController.dispose();
@@ -337,27 +350,76 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  bool _listening = false;
+
+  void _notice(String message) {
+    if (!mounted) return;
+    setState(() => status = message);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _listen() async {
+    if (!mounted || _listening || !_buttonsEnabled || _scanning || widgetProcessing.value) return;
+    if (_macController.text.trim().isEmpty) {
+      _notice('먼저 스위처를 등록하고 저장해 주세요.');
+      return;
+    }
+    setState(() => _listening = true);
+    try {
+      final words = await _widgetChannel.invokeMethod<String>('listen');
+      if (!mounted || widgetProcessing.value || !_buttonsEnabled) return;
+      if (words == null) {
+        _notice('음성 입력이 취소되었습니다.');
+        return;
+      }
+      final command = parseVoice(words);
+      if (command == null) {
+        _notice('“$words” 인식 실패 · “불 켜 줘”처럼 말씀해 주세요.');
+        return;
+      }
+      if (command.$1 > deviceType) {
+        _notice('1구 모드에서는 2번을 제어할 수 없습니다.');
+        return;
+      }
+      final label = command.$2 == 'on' ? '켜기' : '끄기';
+      _notice('${command.$1}번 $label 요청');
+      await _onAction(command.$1, command.$2);
+    } on PlatformException catch (error) {
+      _notice(error.message ?? '음성 인식 앱을 확인해 주세요.');
+    } finally {
+      if (mounted) setState(() => _listening = false);
+    }
+  }
+
   Future<void> _onAction(int switchIndex, String action) async {
     final mac = _macController.text.trim();
     if (mac.isEmpty) {
       _showAlert('MAC 주소를 입력하고 저장하세요.');
       return;
     }
+    if (manualBusy || widgetProcessing.value || _scanning) return;
     // apply invert
     if (invert) {
       action = (action == 'on') ? 'off' : 'on';
     }
     setState(() => status = '작업 중...');
     _setButtonsEnabled(false);
+    manualBusy = true;
+    try {
     final success = await _writeWithRetries(mac, switchIndex, action, retries: 5);
     if (success) {
-      setState(() => status = '작업 성공 (로그 기준)');
+      _notice('$switchIndex번 명령 전송 완료');
       // per requirement: no explicit success dialog
     } else {
       setState(() => status = '실패');
       _showAlert('스위쳐 통신 실패..');
     }
-    _setButtonsEnabled(true);
+    } finally {
+      manualBusy = false;
+      if (mounted) _setButtonsEnabled(true);
+    }
   }
 
   void _setButtonsEnabled(bool enabled) {
@@ -482,6 +544,14 @@ class _HomePageState extends State<HomePage> {
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              FilledButton.icon(
+                onPressed: _buttonsEnabled && !_listening && !_scanning && !widgetProcessing.value ? _listen : null,
+                icon: const Icon(Icons.mic),
+                label: Text(_listening ? '음성 인식 중…' : '음성으로 제어'),
+              ),
+              const SizedBox(height: 6),
+              Text(deviceType == 2 ? '“불 켜 줘”는 1번  ·  “2번 불 꺼 줘”는 2번' : '“불 켜 줘”  ·  “불 꺼 줘”', textAlign: TextAlign.center),
+              const SizedBox(height: 10),
               // MAC 주소 설정 카드
               Card(
                 child: Padding(

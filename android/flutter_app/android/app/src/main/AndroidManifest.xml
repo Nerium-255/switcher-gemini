@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
 
     <application
-        android:label="I/O 스위처 로컬"
+        android:label="스위처 로컬 음성판"
         android:icon="@mipmap/ic_launcher">
         
         <activity
@@ -35,7 +35,7 @@
             android:label="스위처 조명 켜기"
             android:exported="true"
             android:launchMode="singleTop"
-            android:taskAffinity="com.example.switcher_local.LightOnActivity"
+            android:taskAffinity="com.example.switcher_local.voice.LightOnActivity"
             android:excludeFromRecents="true"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -49,7 +49,22 @@
             android:label="스위처 조명 끄기"
             android:exported="true"
             android:launchMode="singleTop"
-            android:taskAffinity="com.example.switcher_local.LightOffActivity"
+            android:taskAffinity="com.example.switcher_local.voice.LightOffActivity"
+            android:excludeFromRecents="true"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".VoiceActivity"
+            android:label="스위처 음성"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="com.example.switcher_local.voice.VoiceActivity"
             android:excludeFromRecents="true"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"

@@ -3,7 +3,7 @@ name: Build Flutter APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, voice-ko]
 
 jobs:
   build:
@@ -29,9 +29,10 @@ jobs:
         run: |
           chmod +x android/gradlew
           flutter pub get
+          dart run tool/check_voice.dart
           flutter build apk --release
 
       - uses: actions/upload-artifact@v4
         with:
-          name: switcher-gemini-test-apk
+          name: switcher-voice-ko
           path: android/flutter_app/build/app/outputs/flutter-apk/app-release.apk

@@ -23,7 +23,7 @@ public class SwitcherWidgetSmall extends AppWidgetProvider {
     }
 
     private void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), io.flutter.plugins.GeneratedPluginRegistrant.class.getPackage().getName().replace(".plugins", "") + ":layout/widget_small");
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_small);
 
         // Switch1 ON button
         Intent switch1OnIntent = new Intent(context, SwitcherWidgetSmall.class);
