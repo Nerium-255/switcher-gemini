@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.switcher.remote.off" android:versionCode="1" android:versionName="1.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
     
-    <application android:label="스위처 소등" android:allowBackup="false" android:icon="@android:drawable/btn_star_big_off" android:theme="@android:style/Theme.Material.Light.Dialog.Alert">
+    <application android:label="스위처 소등" android:allowBackup="false" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.Light.Dialog.Alert">
         <activity android:name="kr.switcher.remote.Control" android:exported="true" android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
