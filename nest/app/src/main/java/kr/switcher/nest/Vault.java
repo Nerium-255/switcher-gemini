@@ -1,0 +1,37 @@
+package kr.switcher.nest;
+import android.content.*;
+import android.security.keystore.*;
+import java.security.*;
+import javax.crypto.*;
+import javax.crypto.spec.GCMParameterSpec;
+import java.util.Base64;
+import static java.nio.charset.StandardCharsets.UTF_8;
+import org.json.JSONObject;
+
+class Vault {
+    static SharedPreferences prefs(Context c){return c.getSharedPreferences("bridge",0);}
+    private static SecretKey key() throws Exception {
+        KeyStore store=KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        if(store.containsAlias("home"))return (SecretKey)store.getKey("home",null);
+        KeyGenerator kg=KeyGenerator.getInstance("AES","AndroidKeyStore");
+        kg.init(new KeyGenParameterSpec.Builder("home",KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());
+        return kg.generateKey();
+    }
+    static void save(Context c, JSONObject cfg) throws Exception {
+        Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE,key());
+        Base64.Encoder b=Base64.getEncoder();
+        prefs(c).edit().putString("data",b.encodeToString(cipher.doFinal(cfg.toString().getBytes(UTF_8))))
+            .putString("iv",b.encodeToString(cipher.getIV())).apply();
+    }
+    static JSONObject get(Context c) throws Exception {
+        SharedPreferences p=prefs(c);
+        if(!p.contains("data")) return new JSONObject();
+        Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+        Base64.Decoder b=Base64.getDecoder();
+        cipher.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,b.decode(p.getString("iv",""))));
+        return new JSONObject(new String(cipher.doFinal(b.decode(p.getString("data",""))),UTF_8));
+    }
+}

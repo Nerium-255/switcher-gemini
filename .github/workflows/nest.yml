@@ -1,0 +1,33 @@
+name: Nest Switcher
+on:
+  push:
+    branches: [voice-ko]
+    paths: ['nest/**', '.github/workflows/nest.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - working-directory: nest
+        run: |
+          gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk Switcher-Nest.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify Switcher-Nest.apk
+          sha256sum Switcher-Nest.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Switcher-Nest
+          path: nest/Switcher-Nest.apk
+          if-no-files-found: error

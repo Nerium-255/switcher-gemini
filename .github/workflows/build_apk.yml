@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master, voice-ko]
-    paths-ignore: ['helpers/**', '.github/workflows/helpers.yml', '.github/workflows/build_apk.yml']
+    paths-ignore: ['nest/**', '.github/workflows/nest.yml', 'helpers/**', '.github/workflows/helpers.yml', '.github/workflows/build_apk.yml']
 
 jobs:
   build:
@@ -37,3 +37,4 @@ jobs:
         with:
           name: switcher-voice-ko
           path: android/flutter_app/build/app/outputs/flutter-apk/app-release.apk
+
