@@ -46,15 +46,22 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        getWindow().getInsetsController().setSystemBarsAppearance(8,8);
+
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xfff5f9f8);
         scroll.setOnApplyWindowInsetsListener((v,i)->{
             Insets in=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime()|WindowInsets.Type.displayCutout());
             v.setPadding(in.left,in.top,in.right,in.bottom);return i;});
         column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);column.setPadding(dp(20),dp(14),dp(20),dp(40));
         scroll.addView(column);setContentView(scroll);
+        scroll.post(() -> {
+            WindowInsetsController bars=scroll.getWindowInsetsController();
+            if(bars!=null) bars.setSystemBarsAppearance(
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+        });
         try{saved=Vault.get(this);}catch(Exception e){toast("저장한 키를 읽지 못했습니다. 다시 입력하세요.");}
         label("스위처 홈",28,0xff13352e).setTypeface(Typeface.DEFAULT_BOLD);
+        label("Nest Mini  ·  v1.1",14,0xff526961);
         status=label("",17,0xff006859);
         LinearLayout controls=row();button(controls,"저장 후 연결",this::start,true);button(controls,"연결 중지",()->stopService(new Intent(this,Bridge.class)),false);
         label("01   블루투스 확인",19,0xff13352e);
