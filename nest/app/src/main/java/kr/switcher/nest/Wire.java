@@ -16,8 +16,11 @@ class Wire {
         m.init(new SecretKeySpec(secret.getBytes(UTF_8),"HmacSHA256"));
         return Base64.getEncoder().encodeToString(m.doFinal(data.getBytes(UTF_8)));
     }
+    static boolean isClockFrame(String raw) {
+        return raw.length() <= 128 && raw.matches("\\s*\\{\\s*\"timestamp\"\\s*:\\s*[0-9]{1,16}\\s*\\}\\s*");
+    }
     static JSONObject unpack(String raw,String secret) throws Exception {
-        if(raw.length()>32768) throw new SecurityException();
+        if(raw.length()>32768) throw new IllegalArgumentException();
         JSONObject envelope=new JSONObject(raw);
         int start=raw.indexOf("\"payload\":");
         int end=raw.lastIndexOf(",\"signature\":");

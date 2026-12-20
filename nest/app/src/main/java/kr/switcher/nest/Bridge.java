@@ -82,15 +82,12 @@ public class Bridge extends Service {
     private void receive(WebSocket ws,String raw){
         // Sinric Pro sends an unsigned timestamp-only synchronization frame.
         // Ignore it; never allow unsigned frames to reach device command handling.
-        if(raw.length()<=128){
-            try{
-                JSONObject control=new JSONObject(raw);
-                if(control.length()==1 && control.opt("timestamp") instanceof Number)return;
-            }catch(Exception ignored){}
-        }
+        if(Wire.isClockFrame(raw))return;
         JSONObject q;
         try{q=Wire.unpack(raw,cfg.optString("secret"));}
-        catch(Exception e){status("서명 오류 · App Secret 확인");return;}
+        catch(SecurityException e){status("명령 서명 불일치 · App Key와 Secret 쌍 확인");return;}
+        catch(org.json.JSONException | IllegalArgumentException e){status("수신 형식 오류 · 메시지 무시");return;}
+        catch(Exception e){status("서명 검증 처리 실패 · 메시지 무시");return;}
         if(!"request".equals(q.optString("type")))return;
         int cmd=Wire.parse(q,cfg.optString("one"),cfg.optString("two"));
         if(cmd==0||active!=null){reply(ws,q,false);status(cmd==0?"지원하지 않는 명령 또는 ID":"이미 전송 중");return;}

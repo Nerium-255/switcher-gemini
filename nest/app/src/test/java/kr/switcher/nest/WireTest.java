@@ -28,4 +28,17 @@ public class WireTest {
         assertFalse(Wire.unpack(Wire.response(request,false,secret),secret).getBoolean("success"));
     }
     @Test(expected=SecurityException.class) public void tamper() throws Exception{Wire.unpack(Wire.wrap(q(),secret).replace("On","Off"),secret);}
+    @Test public void clockOnly() throws Exception {
+        assertTrue(Wire.isClockFrame("{\"timestamp\":1700000000}"));
+        assertTrue(Wire.isClockFrame(" { \"timestamp\" : 1700000000000 } "));
+        assertFalse(Wire.isClockFrame("{\"timestamp\":1,\"payload\":{}}"));
+        assertFalse(Wire.isClockFrame("{\"timestamp\":\"1\"}"));
+        assertFalse(Wire.isClockFrame(Wire.wrap(q(),secret)));
+    }
+    @Test(expected=SecurityException.class) public void wrongSecret() throws Exception {
+        Wire.unpack(Wire.wrap(q(),secret),"different");
+    }
+    @Test(expected=org.json.JSONException.class) public void unsigned() throws Exception {
+        Wire.unpack("{\"timestamp\":1,\"payload\":"+q().toString()+"}",secret);
+    }
 }

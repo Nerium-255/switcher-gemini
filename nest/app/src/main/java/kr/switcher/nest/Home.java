@@ -61,7 +61,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         });
         try{saved=Vault.get(this);}catch(Exception e){toast("저장한 키를 읽지 못했습니다. 다시 입력하세요.");}
         label("스위처 홈",28,0xff13352e).setTypeface(Typeface.DEFAULT_BOLD);
-        label("Nest Mini  ·  v1.1",14,0xff526961);
+        label("Google Home  ·  v1.2",14,0xff526961);
         status=label("",17,0xff006859);
         LinearLayout controls=row();button(controls,"저장 후 연결",this::start,true);button(controls,"연결 중지",()->stopService(new Intent(this,Bridge.class)),false);
         label("01   블루투스 확인",19,0xff13352e);
