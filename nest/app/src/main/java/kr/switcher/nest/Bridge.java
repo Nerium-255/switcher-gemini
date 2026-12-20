@@ -80,6 +80,14 @@ public class Bridge extends Service {
         catch(Exception e){status("응답 처리 실패");}
     }
     private void receive(WebSocket ws,String raw){
+        // Sinric Pro sends an unsigned timestamp-only synchronization frame.
+        // Ignore it; never allow unsigned frames to reach device command handling.
+        if(raw.length()<=128){
+            try{
+                JSONObject control=new JSONObject(raw);
+                if(control.length()==1 && control.opt("timestamp") instanceof Number)return;
+            }catch(Exception ignored){}
+        }
         JSONObject q;
         try{q=Wire.unpack(raw,cfg.optString("secret"));}
         catch(Exception e){status("서명 오류 · App Secret 확인");return;}
