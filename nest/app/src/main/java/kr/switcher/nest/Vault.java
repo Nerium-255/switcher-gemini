@@ -10,6 +10,11 @@ import org.json.JSONObject;
 
 class Vault {
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("bridge",0);}
+    static void record(Context c,String line){
+        SharedPreferences p=prefs(c);
+        String stamp=new java.text.SimpleDateFormat("MM/dd HH:mm:ss",java.util.Locale.KOREA).format(new java.util.Date());
+        p.edit().putString("events",Retry.prepend(stamp+"  "+line,p.getString("events",""))).apply();
+    }
     private static SecretKey key() throws Exception {
         KeyStore store=KeyStore.getInstance("AndroidKeyStore");
         store.load(null);

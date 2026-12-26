@@ -61,7 +61,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         });
         try{saved=Vault.get(this);}catch(Exception e){toast("저장한 키를 읽지 못했습니다. 다시 입력하세요.");}
         label("스위처 홈",28,0xff13352e).setTypeface(Typeface.DEFAULT_BOLD);
-        label("Google Home  ·  v1.2",14,0xff526961);
+        label("Google Home  ·  v1.3",14,0xff526961);
         status=label("",17,0xff006859);
         LinearLayout controls=row();button(controls,"저장 후 연결",this::start,true);button(controls,"연결 중지",()->stopService(new Intent(this,Bridge.class)),false);
         label("01   블루투스 확인",19,0xff13352e);
@@ -70,6 +70,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         flip=new CheckBox(this);flip.setText("켜기와 끄기 반전");flip.setChecked(saved.optBoolean("flip"));column.addView(flip);
         LinearLayout local=row();button(local,"1번 켜기",()->check(true),false);button(local,"1번 끄기",()->check(false),false);
         feedback=label("테스트 전",14,0xff006859);
+        button(row(),"연결 기록 보기",()->new AlertDialog.Builder(this)
+            .setTitle("최근 연결 기록 · 최대 20건")
+            .setMessage(Vault.prefs(this).getString("events","기록이 없습니다."))
+            .setNeutralButton("기록 삭제",(dialog,which)->Vault.prefs(this).edit().remove("events").apply())
+            .setPositiveButton("닫기",null).show(),false);
         label("02   Sinric Pro 연결",19,0xff13352e);
         label("포털에서 Switch 기기를 만들고 같은 계정의 키와 기기 ID를 입력하세요. 키는 이 휴대폰에 암호화해 저장합니다.",14,0xff526961);
         button(row(),"Sinric Pro 포털 열기",()->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://portal.sinric.pro/"))),false);
@@ -98,7 +103,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     void check(boolean on){
         if(!ready())return;
         if(Bridge.running){toast("테스트하려면 연결을 먼저 중지하세요.");return;}
-        test=new Ble();feedback.setText("연결 중…");
+        test=new Ble();test.progress=feedback::setText;feedback.setText("연결 중…");
         test.send(this,address(),Wire.code(1,on,flip.isChecked()),error->{test=null;feedback.setText(error==null?"전송 완료 · 실제 조명을 확인하세요":error);});
     }
     void start(){

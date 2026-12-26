@@ -9,7 +9,7 @@ import org.json.JSONObject;
 
 public class Bridge extends Service {
     private final Handler h=new Handler(Looper.getMainLooper());
-    private final OkHttpClient client=new OkHttpClient.Builder().pingInterval(60,TimeUnit.SECONDS)
+    private final OkHttpClient client=new OkHttpClient.Builder().pingInterval(30,TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).build();
     private WebSocket socket;
     private JSONObject cfg;
@@ -27,6 +27,7 @@ public class Bridge extends Service {
                 PendingIntent.getService(this,1,new Intent(this,Bridge.class).setAction("stop"),flags)).build()).build();
     }
     private void status(String line){
+        if(line.contains("오류")||line.contains("실패")||line.contains("불일치")||line.contains("초 후 재시도")||line.startsWith("온라인"))Vault.record(this,line);
         status=line;
         Vault.prefs(this).edit().putString("status",line).apply();
         if(running)getSystemService(NotificationManager.class).notify(71,note());
@@ -71,8 +72,9 @@ public class Bridge extends Service {
     private void retry(WebSocket ws,String message){
         if(socket!=ws||!running)return;
         socket=null;
+        if(active!=null)active.finish("서버 연결 끊김");
         status(message+" · "+delay+"초 후 재시도");
-        h.postDelayed(this::connect,delay*1000L);delay=Math.min(120,delay*2);
+        h.postDelayed(this::connect,delay*1000L);delay=Math.min(30,delay*2);
     }
     private void reply(WebSocket ws,JSONObject q,boolean ok){
         if(ws!=socket)return;
@@ -97,6 +99,7 @@ public class Bridge extends Service {
         String label=Math.abs(cmd)+"번 "+(cmd>0?"켜기":"끄기");
         status(label+" · 연결 중");
         active=new Ble();
+        active.progress=notice->{if(socket==ws)status(label+" · "+notice);};
         active.send(this,cfg.optString("mac"),Wire.code(Math.abs(cmd),cmd>0,cfg.optBoolean("flip")),error->{
             active=null;
             if(socket!=ws)return;
