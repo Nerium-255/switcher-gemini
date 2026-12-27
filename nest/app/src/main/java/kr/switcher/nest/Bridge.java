@@ -91,7 +91,7 @@ public class Bridge extends Service {
         catch(org.json.JSONException | IllegalArgumentException e){status("수신 형식 오류 · 메시지 무시");return;}
         catch(Exception e){status("서명 검증 처리 실패 · 메시지 무시");return;}
         if(!"request".equals(q.optString("type")))return;
-        int cmd=Wire.parse(q,cfg.optString("one"),cfg.optString("two"));
+        int cmd=Wire.route(q,cfg);
         if(cmd==0||active!=null){reply(ws,q,false);status(cmd==0?"지원하지 않는 명령 또는 ID":"이미 전송 중");return;}
         String token=q.optString("replyToken");
         if(!token.isEmpty()&&!recent.add(token))return;

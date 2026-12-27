@@ -10,6 +10,8 @@ class Ble extends BluetoothGattCallback {
         CHAR=UUID.fromString("000015ba-0000-1000-8000-00805f9b34fb");
     final Handler h=new Handler(Looper.getMainLooper());
     private BluetoothGatt g;
+    // Both service and activity dispatch BLE operations on the main thread.
+    private static Ble owner;
     private Consumer<String> callback;
     private byte value;
     private PowerManager.WakeLock lock;
@@ -20,6 +22,8 @@ class Ble extends BluetoothGattCallback {
     private long started;
     Consumer<String> progress;
     void send(Context c,String address,byte code,Consumer<String> cb){
+        if(owner!=null){cb.accept("다른 명령 전송 중 · 잠시 후 다시 눌러 주세요");return;}
+        owner=this;
         callback=cb;value=code;
         context=c.getApplicationContext();target=address;
         started=SystemClock.elapsedRealtime();
@@ -99,6 +103,7 @@ class Ble extends BluetoothGattCallback {
         closeGatt();
         if(callback!=null)Vault.record(context,error==null?"전송 완료 · 재시도 "+retries+"회":error);
         if(lock!=null&&lock.isHeld())lock.release();
+        if(owner==this)owner=null;
         Consumer<String> done=callback;callback=null;
         if(done!=null)done.accept(error);
     }

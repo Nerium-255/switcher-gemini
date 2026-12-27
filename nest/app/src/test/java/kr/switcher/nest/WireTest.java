@@ -41,4 +41,18 @@ public class WireTest {
     @Test(expected=org.json.JSONException.class) public void unsigned() throws Exception {
         Wire.unpack("{\"timestamp\":1,\"payload\":"+q().toString()+"}",secret);
     }
+    @Test public void primaryAndSecondary() throws Exception {
+        JSONObject config=new JSONObject().put("one","a");
+        JSONObject req=q();
+        assertEquals(2,Wire.route(req,config));
+        assertEquals(0,Wire.route(req.put("deviceId","b"),config));
+        config.put("two","b");
+        assertEquals(1,Wire.route(req,config));
+        req.getJSONObject("value").put("state","Off");
+        assertEquals(-1,Wire.route(req,config));
+        assertEquals(-2,Wire.route(req.put("deviceId","a"),config));
+        config.put("mainTwo",false);
+        assertEquals(-1,Wire.route(req,config));
+        assertEquals(-2,Wire.route(req.put("deviceId","b"),config));
+    }
 }

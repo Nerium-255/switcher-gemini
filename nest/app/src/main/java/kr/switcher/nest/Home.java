@@ -19,6 +19,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     EditText mac,key,secret,one,two;
     CheckBox flip;
     Ble test;
+    RadioButton mainTwo;
     JSONObject saved=new JSONObject();
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     TextView label(String s,int size,int color){
@@ -61,15 +62,20 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         });
         try{saved=Vault.get(this);}catch(Exception e){toast("저장한 키를 읽지 못했습니다. 다시 입력하세요.");}
         label("스위처 홈",28,0xff13352e).setTypeface(Typeface.DEFAULT_BOLD);
-        label("Google Home  ·  v1.3",14,0xff526961);
+        label("Google Home  ·  v1.4",14,0xff526961);
         status=label("",17,0xff006859);
         LinearLayout controls=row();button(controls,"저장 후 연결",this::start,true);button(controls,"연결 중지",()->stopService(new Intent(this,Bridge.class)),false);
-        label("01   블루투스 확인",19,0xff13352e);
-        label("기존 스위처 앱에서 MAC 주소를 복사해 넣어 주세요. 아래 버튼은 실제 스위치를 작동시킵니다.",14,0xff526961);
+        label("01   스위치 직접 제어",19,0xff13352e);
+        label("스위처의 MAC 주소를 입력하세요. 음성 연결 중에도 버튼으로 제어할 수 있습니다.",14,0xff526961);
         mac=field("스위처 MAC 주소","mac",false);mac.setHint("AA:BB:CC:DD:EE:FF");
         flip=new CheckBox(this);flip.setText("켜기와 끄기 반전");flip.setChecked(saved.optBoolean("flip"));column.addView(flip);
-        LinearLayout local=row();button(local,"1번 켜기",()->check(true),false);button(local,"1번 끄기",()->check(false),false);
-        feedback=label("테스트 전",14,0xff006859);
+        LinearLayout primary=row();
+        button(primary,"2번 켜기",()->check(2,true),true);
+        button(primary,"2번 끄기",()->check(2,false),true);
+        LinearLayout other=row();
+        button(other,"1번 켜기",()->check(1,true),false);
+        button(other,"1번 끄기",()->check(1,false),false);
+        feedback=label("명령 대기 중",14,0xff006859);
         button(row(),"연결 기록 보기",()->new AlertDialog.Builder(this)
             .setTitle("최근 연결 기록 · 최대 20건")
             .setMessage(Vault.prefs(this).getString("events","기록이 없습니다."))
@@ -79,7 +85,19 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         label("포털에서 Switch 기기를 만들고 같은 계정의 키와 기기 ID를 입력하세요. 키는 이 휴대폰에 암호화해 저장합니다.",14,0xff526961);
         button(row(),"Sinric Pro 포털 열기",()->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://portal.sinric.pro/"))),false);
         key=field("App Key","key",true);secret=field("App Secret","secret",true);
-        one=field("1번 Device ID","one",false);two=field("2번 Device ID  ·  선택","two",false);
+        label("기본 음성 명령으로 작동할 버튼",16,0xff13352e);
+        RadioGroup group=new RadioGroup(this);
+        group.setOrientation(LinearLayout.HORIZONTAL);
+        mainTwo=new RadioButton(this);mainTwo.setId(View.generateViewId());mainTwo.setText("2번    ");
+        RadioButton mainOne=new RadioButton(this);mainOne.setId(View.generateViewId());mainOne.setText("1번");
+        group.addView(mainTwo);group.addView(mainOne);column.addView(group);
+        group.check(saved.optBoolean("mainTwo",true)?mainTwo.getId():mainOne.getId());
+        one=field("기본 Device ID · 기존 음성 명령","one",false);
+        two=field("추가 Device ID · 선택","two",false);
+        TextView mapping=label("",14,0xff25433c);
+        Runnable update=()->mapping.setText(mainTwo.isChecked()?"기본 ID → 2번  /  추가 ID → 1번":"기본 ID → 1번  /  추가 ID → 2번");
+        group.setOnCheckedChangeListener((g,id)->update.run());update.run();
+        label("추가 ID가 없어도 두 버튼 모두 직접 조작할 수 있습니다. 설정을 바꾸면 ‘저장 후 연결’을 누르세요.",14,0xff526961);
         label("연결 중에는 Google Home과 Sinric Pro를 통해 원격 명령도 받을 수 있습니다. 집을 비울 때 필요하면 연결을 중지하세요.",14,0xff526961);
         button(row(),"저장 후 연결",this::start,true);
         button(row(),"저장 정보 지우기",()->new AlertDialog.Builder(this).setMessage("연결을 중지하고 이 앱의 키와 설정을 지울까요?")
@@ -89,7 +107,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     String val(EditText e){return e.getText().toString().trim();}
     String address(){return val(mac).toUpperCase(Locale.ROOT).replace('-',':');}
     boolean ready(){
-        if(test!=null){toast("테스트 완료 후 시도하세요.");return false;}
+        if(test!=null){toast("전송 완료 후 시도하세요.");return false;}
         if(!BluetoothAdapter.checkBluetoothAddress(address())){mac.setError("MAC 주소를 확인하세요");mac.requestFocus();return false;}
         if(checkSelfPermission(BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{BLUETOOTH_CONNECT,BLUETOOTH_SCAN},1);return false;
@@ -100,11 +118,11 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         super.onRequestPermissionsResult(req,p,results);
         if(req==1)toast(checkSelfPermission(BLUETOOTH_CONNECT)==0?"허용됐습니다. 버튼을 다시 눌러 주세요.":"주변 기기 권한이 필요합니다.");
     }
-    void check(boolean on){
+    void check(int channel,boolean on){
         if(!ready())return;
-        if(Bridge.running){toast("테스트하려면 연결을 먼저 중지하세요.");return;}
-        test=new Ble();test.progress=feedback::setText;feedback.setText("연결 중…");
-        test.send(this,address(),Wire.code(1,on,flip.isChecked()),error->{test=null;feedback.setText(error==null?"전송 완료 · 실제 조명을 확인하세요":error);});
+        String title=channel+"번 "+(on?"켜기":"끄기")+" · ";
+        test=new Ble();test.progress=msg->feedback.setText(title+msg);feedback.setText(title+"연결 중…");
+        test.send(this,address(),Wire.code(channel,on,flip.isChecked()),error->{test=null;feedback.setText(title+(error==null?"전송 완료":error));});
     }
     void start(){
         if(!ready())return;
@@ -112,7 +130,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         if(!val(one).matches("[a-fA-F0-9]{24}")||(!val(two).isEmpty()&&!val(two).matches("[a-fA-F0-9]{24}"))||val(one).equalsIgnoreCase(val(two))){toast("각 기기의 서로 다른 24자리 Device ID를 확인하세요.");return;}
         try{
             if(!saved.has("client"))saved.put("client",String.format(Locale.ROOT,"02:%02X:%02X:%02X:%02X:%02X",rand(),rand(),rand(),rand(),rand()));
-            saved.put("mac",address()).put("flip",flip.isChecked()).put("key",val(key)).put("secret",val(secret))
+            saved.put("mainTwo",mainTwo.isChecked()).put("mac",address()).put("flip",flip.isChecked()).put("key",val(key)).put("secret",val(secret))
                 .put("one",val(one).toLowerCase(Locale.ROOT)).put("two",val(two).toLowerCase(Locale.ROOT));
             Vault.save(this,saved);
             startForegroundService(new Intent(this,Bridge.class));

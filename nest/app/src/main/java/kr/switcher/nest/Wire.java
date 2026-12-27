@@ -29,6 +29,10 @@ class Wire {
         if(!MessageDigest.isEqual(sign(data,secret).getBytes(UTF_8),actual.getBytes(UTF_8))) throw new SecurityException();
         return new JSONObject(data);
     }
+    static int route(JSONObject request,JSONObject config){
+        String main=config.optString("one"),extra=config.optString("two");
+        return config.optBoolean("mainTwo",true)?parse(request,extra,main):parse(request,main,extra);
+    }
     static int parse(JSONObject p,String one,String two) {
         if(!"request".equals(p.optString("type")) || !"setPowerState".equals(p.optString("action"))
             || !"device".equals(p.optString("scope","device"))) return 0;

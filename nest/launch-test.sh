@@ -1,5 +1,5 @@
 set -eu
-pkg=kr.switcher.nest.v13
+pkg=kr.switcher.nest.v14
 adb wait-for-device
 adb shell input keyevent 82
 adb install -r nest/Switcher-Nest.apk
@@ -13,5 +13,5 @@ for pass in 1 2; do
   adb shell pidof "$pkg"
   adb shell uiautomator dump /sdcard/screen.xml
   adb exec-out cat /sdcard/screen.xml > screen.xml
-  python -c 'import xml.etree.ElementTree as E; labels=[n.get("text") for n in E.parse("screen.xml").iter("node")]; print(labels); assert any("v1.3" in label for label in labels) and "스위처 홈" in labels and "1번 켜기" in labels and "저장 후 연결" in labels'
+  python -c 'import xml.etree.ElementTree as E; labels=[n.get("text") for n in E.parse("screen.xml").iter("node")]; print(labels); assert any("v1.4" in label for label in labels) and "스위처 홈" in labels and all(s in labels for s in ["2번 켜기","2번 끄기","1번 켜기","1번 끄기"]) and labels.index("2번 켜기") < labels.index("1번 켜기") and "저장 후 연결" in labels'
 done
