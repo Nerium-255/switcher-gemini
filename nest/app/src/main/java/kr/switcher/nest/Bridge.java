@@ -34,10 +34,17 @@ public class Bridge extends Service {
     }
     @Override public IBinder onBind(Intent i){return null;}
     @Override public int onStartCommand(Intent i,int f,int id){
-        if(i!=null&&"stop".equals(i.getAction())){stopSelf();return START_NOT_STICKY;}
+        if(i!=null&&"stop".equals(i.getAction())){Recovery.stop(this,"알림에서 중지");stopSelf();return START_NOT_STICKY;}
         getSystemService(NotificationManager.class).createNotificationChannel(
             new NotificationChannel("home","연결 상태",NotificationManager.IMPORTANCE_LOW));
-        startForeground(71,note());
+        try{startForeground(71,note());}catch(RuntimeException e){
+            Vault.record(this,"서비스 시작 제한 · 권한 확인");stopSelf();return START_NOT_STICKY;
+        }
+        boolean manual=i!=null&&"manual".equals(i.getAction());
+        if(!manual && !Recovery.allowed(this)){stopSelf();return START_NOT_STICKY;}
+        if(!manual && running)return START_STICKY;
+        Vault.record(this,manual?"사용자 연결 요청":"서비스 자동 복구");
+        watch();
         running=true;
         shutdown();
         try{
@@ -45,10 +52,32 @@ public class Bridge extends Service {
             if(cfg.optString("one").isEmpty())throw new Exception();
             delay=2;
             connect();
-        }catch(Exception e){status("설정을 확인하세요");stopSelf();return START_NOT_STICKY;}
+        }catch(Exception e){Vault.record(this,"서비스 시작 실패 · 설정과 권한 확인");status("설정을 확인하세요");stopSelf();return START_NOT_STICKY;}
         return START_STICKY;
     }
+    private android.net.ConnectivityManager.NetworkCallback monitor;
+    private android.net.Network network;
+    private final Runnable reconnect=this::connect;
+    private void watch(){
+        if(monitor!=null)return;
+        monitor=new android.net.ConnectivityManager.NetworkCallback(){
+            @Override public void onAvailable(android.net.Network n){
+                if(!running)return;
+                boolean changed=network!=null&&!network.equals(n);
+                network=n;
+                if((changed || socket==null) && active==null){
+                    Vault.record(Bridge.this,"네트워크 연결 · 서버 재접속");
+                    h.removeCallbacks(reconnect);
+                    WebSocket old=socket;socket=null;if(old!=null)old.cancel();
+                    delay=2;connect();
+                }
+            }
+        };
+        try{getSystemService(android.net.ConnectivityManager.class).registerDefaultNetworkCallback(monitor,h);}
+        catch(RuntimeException e){monitor=null;Vault.record(this,"네트워크 변경 감지 불가");}
+    }
     private void connect(){
+        if(!running||socket!=null)return;
         status("Sinric Pro 연결 중…");
         String second=cfg.optString("two");
         Request req=new Request.Builder().url("wss://ws.sinric.pro/")
@@ -74,7 +103,7 @@ public class Bridge extends Service {
         socket=null;
         if(active!=null)active.finish("서버 연결 끊김");
         status(message+" · "+delay+"초 후 재시도");
-        h.postDelayed(this::connect,delay*1000L);delay=Math.min(30,delay*2);
+        h.postDelayed(reconnect,delay*1000L);delay=Math.min(30,delay*2);
     }
     private void reply(WebSocket ws,JSONObject q,boolean ok){
         if(ws!=socket)return;
@@ -115,6 +144,8 @@ public class Bridge extends Service {
     }
     @Override public void onDestroy(){
         running=false;shutdown();
+        if(monitor!=null)try{getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(monitor);}catch(RuntimeException ignored){}
+        if(Vault.prefs(this).getBoolean("wanted",false))Vault.record(this,"서비스 중단 · 자동 복구 대기");
         client.dispatcher().executorService().shutdown();
         client.connectionPool().evictAll();
         status("중지됨");super.onDestroy();

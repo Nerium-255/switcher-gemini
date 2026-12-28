@@ -3,11 +3,11 @@ android {
     namespace 'kr.switcher.nest'
     compileSdk 36
     defaultConfig {
-        applicationId 'kr.switcher.nest.v14'
+        applicationId 'kr.switcher.nest.v15'
         minSdk 31
         targetSdk 36
-        versionCode 5
-        versionName '1.4'
+        versionCode 6
+        versionName '1.5'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

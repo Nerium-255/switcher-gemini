@@ -8,8 +8,11 @@ final class Retry {
         int wait = 400 << count;
         return elapsed + wait + 1500 <= BUDGET ? wait : -1;
     }
+    static boolean restore(boolean wanted,boolean sameBoot,boolean automatic){
+        return wanted && (sameBoot || automatic);
+    }
     static String prepend(String line,String previous) {
         String[] lines=(line+"\n"+previous).split("\n");
-        return String.join("\n",java.util.Arrays.copyOf(lines,Math.min(20,lines.length)));
+        return String.join("\n",java.util.Arrays.copyOf(lines,Math.min(100,lines.length)));
     }
 }

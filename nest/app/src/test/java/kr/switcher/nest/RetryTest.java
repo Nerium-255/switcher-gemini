@@ -16,11 +16,17 @@ public class RetryTest {
         }
         assertEquals(-1,Retry.delay(0,5,false,0));
     }
+    @Test public void recovery(){
+        assertFalse(Retry.restore(false,true,true));
+        assertFalse(Retry.restore(true,false,false));
+        assertTrue(Retry.restore(true,true,false));
+        assertTrue(Retry.restore(true,false,true));
+    }
     @Test public void history(){
         String log="";
-        for(int i=0;i<30;i++)log=Retry.prepend("event "+i,log);
-        assertEquals(20,log.split("\n").length);
-        assertTrue(log.startsWith("event 29\n"));
+        for(int i=0;i<110;i++)log=Retry.prepend("event "+i,log);
+        assertEquals(100,log.split("\n").length);
+        assertTrue(log.startsWith("event 109\n"));
         assertTrue(log.endsWith("event 10"));
     }
 }
