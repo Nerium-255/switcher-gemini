@@ -14,7 +14,30 @@ import java.util.*;
 import static android.Manifest.permission.*;
 
 public class Home extends Activity implements SharedPreferences.OnSharedPreferenceChangeListener {
-    LinearLayout column;
+    LinearLayout column,root,settings;
+    ScrollView scroll;
+    Button settingsButton;
+    void showSettings(){
+        settings.setVisibility(View.VISIBLE);settingsButton.setText("설정 접기");
+        scroll.post(()->scroll.smoothScrollTo(0,settings.getTop()));
+    }
+    void light(int n){
+        column=Glass.card(root,n==2);
+        LinearLayout strip=row();strip.setGravity(Gravity.CENTER_VERTICAL);
+        Glass.Bulb icon=new Glass.Bulb(this);
+        strip.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));
+        TextView title=new TextView(this);title.setText(n+"번 조명");title.setTextSize(22);title.setTypeface(Typeface.DEFAULT_BOLD);title.setTextColor(Color.WHITE);
+        title.setPadding(dp(6),0,0,0);strip.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        TextView badge=new TextView(this);badge.setText("기본 음성");badge.setTextSize(12);badge.setTextColor(Color.WHITE);
+        badge.setBackground(Glass.shape(this,20,0x66ffffff,0x33ffffff,0x19abffff));badge.setPadding(dp(10),dp(6),dp(10),dp(6));strip.addView(badge);
+        badges[n]=badge;
+        LinearLayout pair=row();button(pair,n+"번 켜기",()->check(n,true),true);button(pair,n+"번 끄기",()->check(n,false),false);
+        column=root;
+    }
+    TextView[] badges=new TextView[3];
+    void updateBadges(){
+        for(int n=1;n<=2;n++)badges[n].setVisibility(saved.optBoolean("mainTwo",true)==(n==2)?View.VISIBLE:View.GONE);
+    }
     TextView status,feedback;
     EditText mac,key,secret,one,two;
     CheckBox flip,boot;
@@ -23,67 +46,72 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     JSONObject saved=new JSONObject();
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     TextView label(String s,int size,int color){
-        TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
+        TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(size>=18)t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setPadding(0,dp(9),0,dp(5));column.addView(t);return t;
     }
     EditText field(String title,String name,boolean hidden){
-        label(title,14,0xff25433c);
+        label(title,14,0xffdeefff);
         EditText e=new EditText(this);e.setHint(title);e.setSingleLine(true);
         e.setInputType(InputType.TYPE_CLASS_TEXT|(hidden?InputType.TYPE_TEXT_VARIATION_PASSWORD:InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS));
         e.setText(saved.optString(name));e.setTextSize(16);e.setSaveEnabled(false);
         e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         e.setPadding(dp(12),dp(10),dp(12),dp(10));e.setMinHeight(dp(48));
-        GradientDrawable bg=new GradientDrawable();bg.setColor(Color.WHITE);bg.setStroke(dp(1),0xffb4c9c3);bg.setCornerRadius(dp(10));
+        GradientDrawable bg=new GradientDrawable();e.setTextColor(Color.WHITE);e.setHintTextColor(0xffa3bfdf);bg.setColor(0x64081743);bg.setStroke(dp(1),0x598ccaff);bg.setCornerRadius(dp(10));
         e.setBackground(bg);column.addView(e);return e;
     }
-    void button(LinearLayout box,String s,Runnable r,boolean dark){
+    Button button(LinearLayout box,String s,Runnable r,boolean dark){
         Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(15);
-        b.setTextColor(dark?Color.WHITE:0xff00594e);
-        GradientDrawable bg=new GradientDrawable();bg.setColor(dark?0xff006859:0xffdceee9);bg.setCornerRadius(dp(12));b.setBackground(bg);
+        Glass.style(b,dark?1:s.contains("지우기")?3:0);
         b.setOnClickListener(v->r.run());
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(50),1);lp.setMargins(dp(2),dp(8),dp(2),dp(2));box.addView(b,lp);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(50),1);lp.setMargins(dp(2),dp(8),dp(2),dp(2));box.addView(b,lp);return b;
     }
     LinearLayout row(){LinearLayout r=new LinearLayout(this);column.addView(r);return r;}
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
-        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xfff5f9f8);
-        scroll.setOnApplyWindowInsetsListener((v,i)->{
-            Insets in=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime()|WindowInsets.Type.displayCutout());
-            v.setPadding(in.left,in.top,in.right,in.bottom);return i;});
-        column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);column.setPadding(dp(20),dp(14),dp(20),dp(40));
-        scroll.addView(column);setContentView(scroll);
-        scroll.post(() -> {
-            WindowInsetsController bars=scroll.getWindowInsetsController();
-            if(bars!=null) bars.setSystemBarsAppearance(
-                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
-                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
-        });
+        scroll=new ScrollView(this);Glass.setup(this,scroll);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
+        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(20),dp(18),dp(20),dp(36));
+        root.setFocusableInTouchMode(true);root.requestFocus();
+        scroll.addView(root);setContentView(scroll);column=root;
         try{saved=Vault.get(this);}catch(Exception e){toast("저장한 키를 읽지 못했습니다. 다시 입력하세요.");}
-        label("스위처 홈",28,0xff13352e).setTypeface(Typeface.DEFAULT_BOLD);
-        label("Google Home  ·  v1.6",14,0xff526961);
-        status=label("",17,0xff006859);
-        LinearLayout controls=row();button(controls,"저장 후 연결",this::start,true);button(controls,"연결 중지",()->{Recovery.stop(this,"직접 연결 중지");stopService(new Intent(this,Bridge.class));},false);
-        label("01   스위치 직접 제어",19,0xff13352e);
-        label("스위처의 MAC 주소를 입력하세요. 음성 연결 중에도 버튼으로 제어할 수 있습니다.",14,0xff526961);
+        LinearLayout head=row();head.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.brand);
+        mark.setOutlineProvider(new ViewOutlineProvider(){public void getOutline(View v,Outline o){o.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(14));}});
+        mark.setClipToOutline(true);head.addView(mark,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        TextView brand=new TextView(this);brand.setText("스위처 홈");brand.setTextColor(Color.WHITE);brand.setTextSize(26);brand.setTypeface(Typeface.DEFAULT_BOLD);
+        brand.setPadding(dp(12),0,0,0);head.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        TextView ver=new TextView(this);ver.setText("v1.7");ver.setTextColor(0xffdfedff);ver.setTextSize(13);head.addView(ver);
+        status=label("",15,0xffdcfaff);status.setPadding(dp(4),dp(16),0,dp(2));
+        light(2);light(1);updateBadges();
+        feedback=label("버튼을 눌러 조명을 제어하세요",14,0xffdaebff);feedback.setGravity(Gravity.CENTER);
+        feedback.setPadding(0,dp(14),0,dp(6));
+        column=Glass.card(root,false);
+        label("Google Home",18,Color.WHITE);
+        LinearLayout controls=row();Glass.style(button(controls,"저장 후 연결",this::start,true),2);
+        button(controls,"연결 중지",()->{Recovery.stop(this,"직접 연결 중지");stopService(new Intent(this,Bridge.class));},false);
+        column=root;
+        LinearLayout nav=row();
+        settingsButton=button(nav,"연결 설정",()->{
+            if(settings.getVisibility()==View.VISIBLE){settings.setVisibility(View.GONE);settingsButton.setText("연결 설정");scroll.smoothScrollTo(0,0);}
+            else showSettings();
+        },false);
+        button(nav,"연결 기록 보기",()->startActivity(new Intent(this,History.class)),false);
+        settings=new LinearLayout(this);settings.setOrientation(LinearLayout.VERTICAL);root.addView(settings);
+        settings.setVisibility(saved.has("one")?View.GONE:View.VISIBLE);
+        if(!saved.has("one")){settings.setVisibility(View.GONE);feedback.setText("연결 설정에서 MAC 주소를 입력하세요");}
+        column=Glass.card(settings,false);
+        label("스위처 설정",19,Color.WHITE);
         mac=field("스위처 MAC 주소","mac",false);mac.setHint("AA:BB:CC:DD:EE:FF");
         flip=new CheckBox(this);flip.setText("켜기와 끄기 반전");flip.setChecked(saved.optBoolean("flip"));column.addView(flip);
-        LinearLayout primary=row();
-        button(primary,"2번 켜기",()->check(2,true),true);
-        button(primary,"2번 끄기",()->check(2,false),true);
-        LinearLayout other=row();
-        button(other,"1번 켜기",()->check(1,true),false);
-        button(other,"1번 끄기",()->check(1,false),false);
-        feedback=label("명령 대기 중",14,0xff006859);
-        button(row(),"연결 기록 보기 · 캡처 가능",()->startActivity(new Intent(this,History.class)),false);
         boot=new CheckBox(this);boot.setText("재부팅 후 잠금 해제 전부터 자동 연결");boot.setChecked(Vault.prefs(this).getBoolean("boot",false));column.addView(boot);
-        label("선택하면 잠금 해제 전에도 앱이 암호화된 연결 정보를 읽어 명령을 받습니다. 저장 후 연결을 눌러 적용하세요. 직접 중지하면 복구도 멈춥니다.",14,0xff526961);
-        label("02   Sinric Pro 연결",19,0xff13352e);
-        label("포털에서 Switch 기기를 만들고 같은 계정의 키와 기기 ID를 입력하세요. 키는 이 휴대폰에 암호화해 저장합니다.",14,0xff526961);
+        label("선택하면 잠금 해제 전에도 앱이 암호화된 연결 정보를 읽어 명령을 받습니다. 저장 후 연결을 눌러 적용하세요. 직접 중지하면 복구도 멈춥니다.",14,0xffc9d9f8);
+        column=Glass.card(settings,false);
+        label("Sinric Pro 연결",19,Color.WHITE);
+        label("포털에서 Switch 기기를 만들고 같은 계정의 키와 기기 ID를 입력하세요. 키는 이 휴대폰에 암호화해 저장합니다.",14,0xffc9d9f8);
         button(row(),"Sinric Pro 포털 열기",()->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://portal.sinric.pro/"))),false);
         key=field("App Key","key",true);secret=field("App Secret","secret",true);
-        label("기본 음성 명령으로 작동할 버튼",16,0xff13352e);
+        label("기본 음성 명령으로 작동할 버튼",16,Color.WHITE);
         RadioGroup group=new RadioGroup(this);
         group.setOrientation(LinearLayout.HORIZONTAL);
         mainTwo=new RadioButton(this);mainTwo.setId(View.generateViewId());mainTwo.setText("2번    ");
@@ -92,14 +120,15 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         group.check(saved.optBoolean("mainTwo",true)?mainTwo.getId():mainOne.getId());
         one=field("기본 Device ID · 기존 음성 명령","one",false);
         two=field("추가 Device ID · 선택","two",false);
-        TextView mapping=label("",14,0xff25433c);
+        TextView mapping=label("",14,0xffdeefff);
         Runnable update=()->mapping.setText(mainTwo.isChecked()?"기본 ID → 2번  /  추가 ID → 1번":"기본 ID → 1번  /  추가 ID → 2번");
         group.setOnCheckedChangeListener((g,id)->update.run());update.run();
-        label("추가 ID가 없어도 두 버튼 모두 직접 조작할 수 있습니다. 설정을 바꾸면 ‘저장 후 연결’을 누르세요.",14,0xff526961);
-        label("연결 중에는 Google Home과 Sinric Pro를 통해 원격 명령도 받을 수 있습니다. 집을 비울 때 필요하면 연결을 중지하세요.",14,0xff526961);
+        label("추가 ID가 없어도 두 버튼 모두 직접 조작할 수 있습니다. 설정을 바꾸면 ‘저장 후 연결’을 누르세요.",14,0xffc9d9f8);
+        label("연결 중에는 Google Home과 Sinric Pro를 통해 원격 명령도 받을 수 있습니다. 집을 비울 때 필요하면 연결을 중지하세요.",14,0xffc9d9f8);
         button(row(),"저장 후 연결",this::start,true);
-        label("03   설정 백업 및 복원",19,0xff13352e);
-        label("업데이트 시 설정은 유지됩니다. 다른 휴대폰으로 옮길 때만 비밀번호로 보호된 백업이 필요합니다.",14,0xff526961);
+        column=Glass.card(settings,false);
+        label("설정 백업 및 복원",19,Color.WHITE);
+        label("업데이트 시 설정은 유지됩니다. 다른 휴대폰으로 옮길 때만 비밀번호로 보호된 백업이 필요합니다.",14,0xffc9d9f8);
         LinearLayout files=row();
         button(files,"설정 백업",()->Transfer.pick(this,true),false);
         button(files,"설정 복원",()->Transfer.pick(this,false),false);
@@ -116,7 +145,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     String address(){return val(mac).toUpperCase(Locale.ROOT).replace('-',':');}
     boolean ready(){
         if(test!=null){toast("전송 완료 후 시도하세요.");return false;}
-        if(!BluetoothAdapter.checkBluetoothAddress(address())){mac.setError("MAC 주소를 확인하세요");mac.requestFocus();return false;}
+        if(!BluetoothAdapter.checkBluetoothAddress(address())){showSettings();mac.setError("MAC 주소를 확인하세요");mac.requestFocus();return false;}
         if(checkSelfPermission(BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{BLUETOOTH_CONNECT,BLUETOOTH_SCAN},1);return false;
         }
@@ -134,21 +163,21 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
     }
     void start(){
         if(!ready())return;
-        if(!val(key).matches("[a-zA-Z0-9-]{32,64}")||!val(secret).matches("[!-~]{32,256}")){toast("App Key와 App Secret을 확인하세요.");return;}
-        if(!val(one).matches("[a-fA-F0-9]{24}")||(!val(two).isEmpty()&&!val(two).matches("[a-fA-F0-9]{24}"))||val(one).equalsIgnoreCase(val(two))){toast("각 기기의 서로 다른 24자리 Device ID를 확인하세요.");return;}
+        if(!val(key).matches("[a-zA-Z0-9-]{32,64}")||!val(secret).matches("[!-~]{32,256}")){showSettings();toast("App Key와 App Secret을 확인하세요.");return;}
+        if(!val(one).matches("[a-fA-F0-9]{24}")||(!val(two).isEmpty()&&!val(two).matches("[a-fA-F0-9]{24}"))||val(one).equalsIgnoreCase(val(two))){showSettings();toast("각 기기의 서로 다른 24자리 Device ID를 확인하세요.");return;}
         try{
             if(!saved.has("client"))saved.put("client",String.format(Locale.ROOT,"02:%02X:%02X:%02X:%02X:%02X",rand(),rand(),rand(),rand(),rand()));
             saved.put("mainTwo",mainTwo.isChecked()).put("mac",address()).put("flip",flip.isChecked()).put("key",val(key)).put("secret",val(secret))
                 .put("one",val(one).toLowerCase(Locale.ROOT)).put("two",val(two).toLowerCase(Locale.ROOT));
             Vault.save(this,saved,boot.isChecked());
-            Recovery.enable(this,boot.isChecked());
+            Recovery.enable(this,boot.isChecked());updateBadges();scroll.smoothScrollTo(0,0);
             startForegroundService(new Intent(this,Bridge.class).setAction("manual"));
             if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(POST_NOTIFICATIONS)!=0)requestPermissions(new String[]{POST_NOTIFICATIONS},2);
             toast("연결 시작 · 상단에서 상태를 확인하세요.");
         }catch(Exception e){toast("설정 저장 또는 연결 시작 실패");}
     }
     int rand(){return new java.security.SecureRandom().nextInt(256);}
-    public void onSharedPreferenceChanged(SharedPreferences p,String k){status.setText(Bridge.running?p.getString("status","준비 중"):"연결 중지됨");}
+    public void onSharedPreferenceChanged(SharedPreferences p,String k){status.setText((Bridge.running?"●  ":"○  ")+(Bridge.running?p.getString("status","준비 중"):"연결 중지됨"));}
     @Override protected void onResume(){super.onResume();Recovery.resume(this,"앱 열기 · 복구 요청");Vault.prefs(this).registerOnSharedPreferenceChangeListener(this);onSharedPreferenceChanged(Vault.prefs(this),"");}
     @Override protected void onPause(){Vault.prefs(this).unregisterOnSharedPreferenceChangeListener(this);super.onPause();}
     @Override protected void onDestroy(){if(test!=null)test.finish("취소");super.onDestroy();}

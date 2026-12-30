@@ -23,10 +23,11 @@ for pass in 1 2; do
   adb shell pidof "$pkg"
   adb shell uiautomator dump /sdcard/screen.xml
   adb exec-out cat /sdcard/screen.xml > screen.xml
-  python -c 'import xml.etree.ElementTree as E; labels=[n.get("text") for n in E.parse("screen.xml").iter("node")]; print(labels); assert any("v1.6" in label for label in labels) and "스위처 홈" in labels and all(s in labels for s in ["2번 켜기","2번 끄기","1번 켜기","1번 끄기"]) and labels.index("2번 켜기") < labels.index("1번 켜기") and "저장 후 연결" in labels'
+  python -c 'import xml.etree.ElementTree as E; labels=[n.get("text") for n in E.parse("screen.xml").iter("node")]; print(labels); assert any("v1.7" in label for label in labels) and "스위처 홈" in labels and all(s in labels for s in ["2번 켜기","2번 끄기","1번 켜기","1번 끄기"]) and labels.index("2번 켜기") < labels.index("1번 켜기") and "저장 후 연결" in labels'
 done
 
-adb shell input swipe 450 1050 450 440 400
+adb exec-out screencap -p > nest/preview.png
+if ! grep -q '연결 기록 보기' screen.xml; then adb shell input swipe 450 1050 450 670 400; fi
 sleep 1
 adb shell uiautomator dump /sdcard/logbutton.xml
 adb exec-out cat /sdcard/logbutton.xml > button.xml

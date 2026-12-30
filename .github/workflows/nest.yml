@@ -29,9 +29,11 @@ jobs:
           cp app/build/outputs/apk/androidTest/debug/*androidTest.apk test.apk
           cp "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" apksigner.jar
           cp app/build/outputs/apk/debug/app-debug.apk before.apk
+          # Only the second emulator fixture build is empty and previewable.
+          sed -i '/getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);/d' app/src/main/java/kr/switcher/nest/Home.java
           sed -i -E 's/versionCode ([0-9]+)/versionCode 8000/' app/build.gradle
           gradle --no-daemon :app:assembleDebug
-          git restore app/build.gradle
+          git restore app/build.gradle app/src/main/java/kr/switcher/nest/Home.java
           cp app/build/outputs/apk/debug/app-debug.apk Switcher-Nest.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify Switcher-Nest.apk
           sha256sum Switcher-Nest.apk
@@ -56,3 +58,10 @@ jobs:
           target: google_apis
           disable-animations: true
           script: bash nest/launch-test.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Emulator-preview
+          path: nest/preview.png
+          if-no-files-found: warn
