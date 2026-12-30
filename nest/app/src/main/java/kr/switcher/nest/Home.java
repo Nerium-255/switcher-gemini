@@ -120,7 +120,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             String name=new String[]{"홈","연결 기록","설정"}[i];int col=selected?BLUE:0xffadbbd0;
             ImageView glyph=icon(new int[]{R.drawable.line_home,R.drawable.line_history,R.drawable.line_tune}[i],col,42);
             glyph.setPadding(dp(10),dp(10),dp(10),dp(10));glyph.setBackground(Glass.shape(this,24,selected?0xff348aff:0xff334157,selected?0xff173e71:0xff1d293c,selected?0xff102749:0xff172236));p.addView(glyph);
-            TextView caption=text(name,12,col,selected);caption.setPadding(0,dp(5),0,0);p.addView(caption);
+            TextView caption=text(name,12,col,selected);caption.setGravity(Gravity.CENTER);caption.setPadding(0,dp(5),0,0);p.addView(caption);
             tap(p,name,()->{if(n==1)history();else page(n==2);});nav.addView(p,weight());
         }
     }
