@@ -1,2 +1,2 @@
 <resources><style name="GlassTheme" parent="@android:style/Theme.Material.NoActionBar">
-<item name="android:windowBackground">#081337</item><item name="android:colorAccent">#7FEAFF</item><item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item><item name="android:fontFamily">sans</item></style></resources>
+<item name="android:windowBackground">#0B1221</item><item name="android:colorAccent">#57ABFF</item><item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item><item name="android:fontFamily">sans</item></style></resources>

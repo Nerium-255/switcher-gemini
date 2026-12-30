@@ -63,5 +63,8 @@ jobs:
         if: always()
         with:
           name: Emulator-preview
-          path: nest/preview.png
+          path: |
+            nest/preview.png
+            nest/settings.png
+            nest/history.png
           if-no-files-found: warn
