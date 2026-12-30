@@ -69,8 +69,17 @@ public class Recovery extends JobService {
     public boolean onStopJob(JobParameters params){return false;}
     public static class Boot extends BroadcastReceiver {
         public void onReceive(Context c,Intent i){
-            if(Intent.ACTION_BOOT_COMPLETED.equals(i.getAction()) && Vault.prefs(c).getBoolean("boot",false))
-                resume(c,"재부팅 · 복구 요청");
+            String action=i.getAction();
+            SharedPreferences p=Vault.prefs(c);
+            if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)){
+                Vault.record(c,"업데이트 완료 · 설정 유지");
+                resume(c,"업데이트 후 재연결");return;
+            }
+            if(!Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)&&!Intent.ACTION_BOOT_COMPLETED.equals(action))return;
+            if(!p.getBoolean("boot",false)||!p.getBoolean("wanted",false))return;
+            String stage=Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)?"잠금 해제 전":"잠금 해제 후";
+            Vault.record(c,"부팅 신호 · "+stage);
+            resume(c,"재부팅 · "+stage+" 복구 요청");
         }
     }
 }

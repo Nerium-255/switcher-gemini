@@ -62,7 +62,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         });
         try{saved=Vault.get(this);}catch(Exception e){toast("저장한 키를 읽지 못했습니다. 다시 입력하세요.");}
         label("스위처 홈",28,0xff13352e).setTypeface(Typeface.DEFAULT_BOLD);
-        label("Google Home  ·  v1.5",14,0xff526961);
+        label("Google Home  ·  v1.6",14,0xff526961);
         status=label("",17,0xff006859);
         LinearLayout controls=row();button(controls,"저장 후 연결",this::start,true);button(controls,"연결 중지",()->{Recovery.stop(this,"직접 연결 중지");stopService(new Intent(this,Bridge.class));},false);
         label("01   스위치 직접 제어",19,0xff13352e);
@@ -77,8 +77,8 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         button(other,"1번 끄기",()->check(1,false),false);
         feedback=label("명령 대기 중",14,0xff006859);
         button(row(),"연결 기록 보기 · 캡처 가능",()->startActivity(new Intent(this,History.class)),false);
-        boot=new CheckBox(this);boot.setText("재부팅 후 자동 연결");boot.setChecked(Vault.prefs(this).getBoolean("boot",false));column.addView(boot);
-        label("저장 후 연결을 누르면 설정이 적용됩니다. 직접 중지하면 자동 복구도 멈춥니다.",14,0xff526961);
+        boot=new CheckBox(this);boot.setText("재부팅 후 잠금 해제 전부터 자동 연결");boot.setChecked(Vault.prefs(this).getBoolean("boot",false));column.addView(boot);
+        label("선택하면 잠금 해제 전에도 앱이 암호화된 연결 정보를 읽어 명령을 받습니다. 저장 후 연결을 눌러 적용하세요. 직접 중지하면 복구도 멈춥니다.",14,0xff526961);
         label("02   Sinric Pro 연결",19,0xff13352e);
         label("포털에서 Switch 기기를 만들고 같은 계정의 키와 기기 ID를 입력하세요. 키는 이 휴대폰에 암호화해 저장합니다.",14,0xff526961);
         button(row(),"Sinric Pro 포털 열기",()->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://portal.sinric.pro/"))),false);
@@ -98,8 +98,18 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         label("추가 ID가 없어도 두 버튼 모두 직접 조작할 수 있습니다. 설정을 바꾸면 ‘저장 후 연결’을 누르세요.",14,0xff526961);
         label("연결 중에는 Google Home과 Sinric Pro를 통해 원격 명령도 받을 수 있습니다. 집을 비울 때 필요하면 연결을 중지하세요.",14,0xff526961);
         button(row(),"저장 후 연결",this::start,true);
+        label("03   설정 백업 및 복원",19,0xff13352e);
+        label("업데이트 시 설정은 유지됩니다. 다른 휴대폰으로 옮길 때만 비밀번호로 보호된 백업이 필요합니다.",14,0xff526961);
+        LinearLayout files=row();
+        button(files,"설정 백업",()->Transfer.pick(this,true),false);
+        button(files,"설정 복원",()->Transfer.pick(this,false),false);
         button(row(),"저장 정보 지우기",()->new AlertDialog.Builder(this).setMessage("연결을 중지하고 이 앱의 키와 설정을 지울까요?")
-            .setNegativeButton("취소",null).setPositiveButton("지우기",(d,w)->{Recovery.stop(this,"설정 삭제");stopService(new Intent(this,Bridge.class));Vault.prefs(this).edit().clear().apply();recreate();}).show(),false);
+            .setNegativeButton("취소",null).setPositiveButton("지우기",(d,w)->{Recovery.stop(this,"설정 삭제");stopService(new Intent(this,Bridge.class));Vault.clear(this);recreate();}).show(),false);
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(result==RESULT_OK && data!=null && data.getData()!=null && (request==41||request==42))
+            Transfer.password(this,request==41,data.getData());
     }
     void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
     String val(EditText e){return e.getText().toString().trim();}
@@ -130,7 +140,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
             if(!saved.has("client"))saved.put("client",String.format(Locale.ROOT,"02:%02X:%02X:%02X:%02X:%02X",rand(),rand(),rand(),rand(),rand()));
             saved.put("mainTwo",mainTwo.isChecked()).put("mac",address()).put("flip",flip.isChecked()).put("key",val(key)).put("secret",val(secret))
                 .put("one",val(one).toLowerCase(Locale.ROOT)).put("two",val(two).toLowerCase(Locale.ROOT));
-            Vault.save(this,saved);
+            Vault.save(this,saved,boot.isChecked());
             Recovery.enable(this,boot.isChecked());
             startForegroundService(new Intent(this,Bridge.class).setAction("manual"));
             if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(POST_NOTIFICATIONS)!=0)requestPermissions(new String[]{POST_NOTIFICATIONS},2);

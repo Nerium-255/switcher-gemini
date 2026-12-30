@@ -3,18 +3,22 @@ android {
     namespace 'kr.switcher.nest'
     compileSdk 36
     defaultConfig {
-        applicationId 'kr.switcher.nest.v15'
+        applicationId 'kr.switcher.home.personal'
         minSdk 31
         targetSdk 36
-        versionCode 6
-        versionName '1.5'
+        versionCode 7
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        versionName '1.6'
     }
+    buildTypes { debug { applicationIdSuffix '.testbuild' } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
 dependencies {
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'

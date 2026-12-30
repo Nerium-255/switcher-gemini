@@ -47,12 +47,20 @@ public class Bridge extends Service {
         watch();
         running=true;
         shutdown();
+        return loadAndConnect(0);
+    }
+    private int loadAndConnect(int attempt){
         try{
             cfg=Vault.get(this);
             if(cfg.optString("one").isEmpty())throw new Exception();
             delay=2;
             connect();
-        }catch(Exception e){Vault.record(this,"서비스 시작 실패 · 설정과 권한 확인");status("설정을 확인하세요");stopSelf();return START_NOT_STICKY;}
+        }catch(Exception e){
+            if(attempt<5 && running && Vault.prefs(this).getBoolean("wanted",false)){
+                status("설정 읽기 재시도 · "+(attempt+1)+"/5");
+                h.postDelayed(()->loadAndConnect(attempt+1),5000L);return START_STICKY;
+            }
+            Vault.record(this,"서비스 시작 실패 · 설정과 권한 확인");status("설정을 확인하세요");stopSelf();return START_NOT_STICKY;}
         return START_STICKY;
     }
     private android.net.ConnectivityManager.NetworkCallback monitor;
@@ -65,7 +73,7 @@ public class Bridge extends Service {
                 if(!running)return;
                 boolean changed=network!=null&&!network.equals(n);
                 network=n;
-                if((changed || socket==null) && active==null){
+                if(cfg!=null && !cfg.optString("one").isEmpty() && (changed || socket==null) && active==null){
                     Vault.record(Bridge.this,"네트워크 연결 · 서버 재접속");
                     h.removeCallbacks(reconnect);
                     WebSocket old=socket;socket=null;if(old!=null)old.cancel();

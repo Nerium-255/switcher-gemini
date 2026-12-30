@@ -9,7 +9,13 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import org.json.JSONObject;
 
 class Vault {
-    static SharedPreferences prefs(Context c){return c.getSharedPreferences("bridge",0);}
+    static SharedPreferences prefs(Context c){return c.createDeviceProtectedStorageContext().getSharedPreferences("bridge",0);}
+    private static SharedPreferences secrets(Context c){
+        return c.getSharedPreferences("credentials",0);
+    }
+    static void clear(Context c){
+        prefs(c).edit().clear().commit();secrets(c).edit().clear().commit();
+    }
     static void record(Context c,String line){
         SharedPreferences p=prefs(c);
         String stamp=new java.text.SimpleDateFormat("MM/dd HH:mm:ss",java.util.Locale.KOREA).format(new java.util.Date());
@@ -24,15 +30,20 @@ class Vault {
             .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());
         return kg.generateKey();
     }
-    static void save(Context c, JSONObject cfg) throws Exception {
+    static void save(Context c, JSONObject cfg,boolean boot) throws Exception {
         Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE,key());
         Base64.Encoder b=Base64.getEncoder();
-        prefs(c).edit().putString("data",b.encodeToString(cipher.doFinal(cfg.toString().getBytes(UTF_8))))
-            .putString("iv",b.encodeToString(cipher.getIV())).apply();
+        String data=b.encodeToString(cipher.doFinal(cfg.toString().getBytes(UTF_8)));
+        String iv=b.encodeToString(cipher.getIV());
+        if(!secrets(c).edit().putString("data",data).putString("iv",iv).commit())throw new java.io.IOException();
+        SharedPreferences.Editor editor=prefs(c).edit().putBoolean("boot",boot);
+        if(boot)editor.putString("data",data).putString("iv",iv);
+        else editor.remove("data").remove("iv");
+        if(!editor.commit())throw new java.io.IOException();
     }
     static JSONObject get(Context c) throws Exception {
-        SharedPreferences p=prefs(c);
+        SharedPreferences p=c.getSystemService(android.os.UserManager.class).isUserUnlocked()?secrets(c):prefs(c);
         if(!p.contains("data")) return new JSONObject();
         Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
         Base64.Decoder b=Base64.getDecoder();

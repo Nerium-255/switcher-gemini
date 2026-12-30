@@ -1,8 +1,16 @@
 set -eu
-pkg=kr.switcher.nest.v15
+pkg=kr.switcher.home.personal.testbuild
 adb wait-for-device
 adb shell input keyevent 82
+adb install -r nest/before.apk
+adb install -r nest/test.apk
+run_check() {
+  adb shell am instrument -w -e class "kr.switcher.nest.UpgradeTest#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee "/tmp/$1.out"
+  grep -q 'OK (1 test)' "/tmp/$1.out"
+}
+run_check prepare
 adb install -r nest/Switcher-Nest.apk
+run_check verify
 adb logcat -c
 for pass in 1 2; do
   adb shell am force-stop "$pkg"
@@ -13,7 +21,7 @@ for pass in 1 2; do
   adb shell pidof "$pkg"
   adb shell uiautomator dump /sdcard/screen.xml
   adb exec-out cat /sdcard/screen.xml > screen.xml
-  python -c 'import xml.etree.ElementTree as E; labels=[n.get("text") for n in E.parse("screen.xml").iter("node")]; print(labels); assert any("v1.5" in label for label in labels) and "스위처 홈" in labels and all(s in labels for s in ["2번 켜기","2번 끄기","1번 켜기","1번 끄기"]) and labels.index("2번 켜기") < labels.index("1번 켜기") and "저장 후 연결" in labels'
+  python -c 'import xml.etree.ElementTree as E; labels=[n.get("text") for n in E.parse("screen.xml").iter("node")]; print(labels); assert any("v1.6" in label for label in labels) and "스위처 홈" in labels and all(s in labels for s in ["2번 켜기","2번 끄기","1번 켜기","1번 끄기"]) and labels.index("2번 켜기") < labels.index("1번 켜기") and "저장 후 연결" in labels'
 done
 
 adb shell input swipe 450 1050 450 440 400
