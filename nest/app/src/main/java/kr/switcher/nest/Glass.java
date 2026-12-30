@@ -15,7 +15,10 @@ final class Glass {
     }
     static void setup(Activity a,View v){
         Window w=a.getWindow();w.setDecorFitsSystemWindows(false);
-        w.getInsetsController().setSystemBarsAppearance(0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        v.post(()->{
+            WindowInsetsController bars=v.getWindowInsetsController();
+            if(bars!=null)bars.setSystemBarsAppearance(0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        });
         v.setBackground(new Drawable(){
             final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
             void glow(Canvas c,float x,float y,float radius,int color){

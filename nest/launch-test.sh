@@ -21,6 +21,7 @@ for pass in 1 2; do
   adb logcat -b crash -d | tail -60
   adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | head -3
   adb shell pidof "$pkg"
+  adb exec-out screencap -p > nest/preview.png
   adb shell uiautomator dump /sdcard/screen.xml
   adb exec-out cat /sdcard/screen.xml > screen.xml
   python -c 'import xml.etree.ElementTree as E; labels=[n.get("text") for n in E.parse("screen.xml").iter("node")]; print(labels); assert any("v1.7" in label for label in labels) and "스위처 홈" in labels and all(s in labels for s in ["2번 켜기","2번 끄기","1번 켜기","1번 끄기"]) and labels.index("2번 켜기") < labels.index("1번 켜기") and "저장 후 연결" in labels'
