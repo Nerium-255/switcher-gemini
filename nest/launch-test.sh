@@ -15,6 +15,11 @@ sleep 2
 run_check verify
 adb logcat -c
 for pass in 1 2; do
+  if [ "$pass" = "2" ]; then
+    adb shell wm size 1080x2340
+    adb shell wm density 420
+    sleep 2
+  fi
   adb shell am force-stop "$pkg"
   adb shell am start -W -n "$pkg/kr.switcher.nest.Home"
   sleep 3
@@ -28,7 +33,7 @@ for pass in 1 2; do
 done
 
 adb exec-out screencap -p > nest/preview.png
-if ! grep -q '연결 기록 보기' screen.xml; then adb shell input swipe 450 1050 450 670 400; fi
+if ! grep -q '연결 기록 보기' screen.xml; then adb shell input swipe 160 470 160 180 400; fi
 sleep 1
 adb shell uiautomator dump /sdcard/logbutton.xml
 adb exec-out cat /sdcard/logbutton.xml > button.xml

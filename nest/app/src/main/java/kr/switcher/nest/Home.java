@@ -21,11 +21,12 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         settings.setVisibility(View.VISIBLE);settingsButton.setText("설정 접기");
         scroll.post(()->scroll.smoothScrollTo(0,settings.getTop()));
     }
+    boolean compact(){return getResources().getConfiguration().screenHeightDp<735;}
     void light(int n){
         column=Glass.card(root,n==2);
         LinearLayout strip=row();strip.setGravity(Gravity.CENTER_VERTICAL);
         Glass.Bulb icon=new Glass.Bulb(this);
-        strip.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));
+        strip.addView(icon,new LinearLayout.LayoutParams(dp(compact()?42:54),dp(compact()?42:54)));
         TextView title=new TextView(this);title.setText(n+"번 조명");title.setTextSize(22);title.setTypeface(Typeface.DEFAULT_BOLD);title.setTextColor(Color.WHITE);
         title.setPadding(dp(6),0,0,0);strip.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         TextView badge=new TextView(this);badge.setText("기본 음성");badge.setTextSize(12);badge.setTextColor(Color.WHITE);
@@ -63,7 +64,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(15);
         Glass.style(b,dark?1:s.contains("지우기")?3:0);
         b.setOnClickListener(v->r.run());
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(50),1);lp.setMargins(dp(2),dp(8),dp(2),dp(2));box.addView(b,lp);return b;
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(compact()?48:50),1);lp.setMargins(dp(2),dp(8),dp(2),dp(2));box.addView(b,lp);return b;
     }
     LinearLayout row(){LinearLayout r=new LinearLayout(this);column.addView(r);return r;}
     @Override protected void onCreate(Bundle b){
@@ -71,23 +72,23 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
         scroll=new ScrollView(this);Glass.setup(this,scroll);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
-        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(20),dp(18),dp(20),dp(36));
+        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(compact()?14:20),dp(24),dp(compact()?14:20),dp(36));
         root.setFocusableInTouchMode(true);root.requestFocus();
         scroll.addView(root);setContentView(scroll);column=root;
         try{saved=Vault.get(this);}catch(Exception e){toast("저장한 키를 읽지 못했습니다. 다시 입력하세요.");}
         LinearLayout head=row();head.setGravity(Gravity.CENTER_VERTICAL);
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.brand);
         mark.setOutlineProvider(new ViewOutlineProvider(){public void getOutline(View v,Outline o){o.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(14));}});
-        mark.setClipToOutline(true);head.addView(mark,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        mark.setClipToOutline(true);head.addView(mark,new LinearLayout.LayoutParams(dp(compact()?40:48),dp(compact()?40:48)));
         TextView brand=new TextView(this);brand.setText("스위처 홈");brand.setTextColor(Color.WHITE);brand.setTextSize(26);brand.setTypeface(Typeface.DEFAULT_BOLD);
         brand.setPadding(dp(12),0,0,0);head.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         TextView ver=new TextView(this);ver.setText("v1.7");ver.setTextColor(0xffdfedff);ver.setTextSize(13);head.addView(ver);
-        status=label("",15,0xffdcfaff);status.setPadding(dp(4),dp(16),0,dp(2));
+        status=label("",15,0xffdcfaff);status.setPadding(dp(4),dp(compact()?9:16),0,dp(2));
         light(2);light(1);updateBadges();
         feedback=label("버튼을 눌러 조명을 제어하세요",14,0xffdaebff);feedback.setGravity(Gravity.CENTER);
-        feedback.setPadding(0,dp(14),0,dp(6));
+        feedback.setPadding(0,dp(compact()?7:14),0,dp(compact()?2:6));
         column=Glass.card(root,false);
-        label("Google Home",18,Color.WHITE);
+        label("Google Home",18,Color.WHITE).setPadding(dp(4),dp(4),0,dp(2));
         LinearLayout controls=row();Glass.style(button(controls,"저장 후 연결",this::start,true),2);
         button(controls,"연결 중지",()->{Recovery.stop(this,"직접 연결 중지");stopService(new Intent(this,Bridge.class));},false);
         column=root;

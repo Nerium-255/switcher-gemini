@@ -50,9 +50,9 @@ final class Glass {
     }
     static LinearLayout card(LinearLayout parent,boolean hero){
         Context c=parent.getContext();LinearLayout panel=new LinearLayout(c);panel.setOrientation(LinearLayout.VERTICAL);
-        int pad=dp(c,17);panel.setPadding(pad,dp(c,14),pad,dp(c,16));
+        boolean compact=c.getResources().getConfiguration().screenHeightDp<735;int pad=dp(c,compact?12:17);panel.setPadding(pad,dp(c,compact?7:14),pad,dp(c,compact?9:16));
         panel.setBackground(hero?shape(c,28,0x99befaff,0xdd168ef2,0xcc115ee9,0xc43724ce):shape(c,26,0x50bcdfff,0x32d3f7ff,0x16aacaff));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(c,15);parent.addView(panel,lp);return panel;
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(c,compact?9:15);parent.addView(panel,lp);return panel;
     }
     static class Bulb extends View {
         final Paint p=new Paint(3);
