@@ -82,7 +82,7 @@ public class Home extends Activity implements SharedPreferences.OnSharedPreferen
         mark.setClipToOutline(true);head.addView(mark,new LinearLayout.LayoutParams(dp(compact()?40:48),dp(compact()?40:48)));
         TextView brand=new TextView(this);brand.setText("스위처 홈");brand.setTextColor(Color.WHITE);brand.setTextSize(26);brand.setTypeface(Typeface.DEFAULT_BOLD);
         brand.setPadding(dp(12),0,0,0);head.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView ver=new TextView(this);ver.setText("v1.7");ver.setTextColor(0xffdfedff);ver.setTextSize(13);head.addView(ver);
+        TextView ver=new TextView(this);ver.setText("v1.7.1");ver.setTextColor(0xffdfedff);ver.setTextSize(13);head.addView(ver);
         status=label("",15,0xffdcfaff);status.setPadding(dp(4),dp(compact()?9:16),0,dp(2));
         light(2);light(1);updateBadges();
         feedback=label("버튼을 눌러 조명을 제어하세요",14,0xffdaebff);feedback.setGravity(Gravity.CENTER);

@@ -33,4 +33,19 @@ public class UpgradeTest {
         try{Transfer.crypt(false,file,"wrong-password".toCharArray());fail();}catch(java.security.GeneralSecurityException expected){}
         Vault.clear(ctx);
     }
+    @Test public void statusIcon(){
+        Context ctx=context();
+        android.app.NotificationManager nm=ctx.getSystemService(android.app.NotificationManager.class);
+        nm.createNotificationChannel(new android.app.NotificationChannel("home","연결 상태",android.app.NotificationManager.IMPORTANCE_LOW));
+        android.app.Notification note=Bridge.notificationBuilder(ctx).setContentTitle("스위처 홈").setContentText("아이콘 테스트").setOngoing(true).build();
+        assertEquals(R.drawable.ic_status_switch,note.getSmallIcon().getResId());
+        android.graphics.drawable.Drawable icon=note.getSmallIcon().loadDrawable(ctx);
+        android.graphics.Bitmap bm=android.graphics.Bitmap.createBitmap(96,96,android.graphics.Bitmap.Config.ARGB_8888);
+        icon.setBounds(0,0,96,96);icon.draw(new android.graphics.Canvas(bm));
+        assertEquals(0,bm.getPixel(0,0));
+        assertTrue(android.graphics.Color.alpha(bm.getPixel(48,24))>200);
+        assertEquals(0,bm.getPixel(30,68));
+        assertTrue(android.graphics.Color.alpha(bm.getPixel(68,68))>200);
+        nm.notify(71,note);
+    }
 }

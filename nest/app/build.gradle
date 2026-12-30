@@ -6,9 +6,9 @@ android {
         applicationId 'kr.switcher.home.personal'
         minSdk 31
         targetSdk 36
-        versionCode 8
+        versionCode 9
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionName '1.7'
+        versionName '1.7.1'
     }
     buildTypes { debug { applicationIdSuffix '.testbuild' } }
     compileOptions {

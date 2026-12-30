@@ -18,9 +18,13 @@ public class Bridge extends Service {
     private final LinkedHashSet<String> recent=new LinkedHashSet<>();
     static volatile boolean running;
     private String status="준비 중";
+    static Notification.Builder notificationBuilder(Context context){
+        return new Notification.Builder(context,"home")
+            .setSmallIcon(R.drawable.ic_status_switch).setColor(0xff215bf4);
+    }
     private Notification note(){
         int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
-        return new Notification.Builder(this,"home").setSmallIcon(kr.switcher.nest.R.drawable.lamp)
+        return notificationBuilder(this)
             .setContentTitle("스위처 홈").setContentText(status).setOngoing(true).setOnlyAlertOnce(true)
             .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Home.class),flags))
             .addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,"중지",
