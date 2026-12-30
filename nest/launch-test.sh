@@ -9,7 +9,9 @@ run_check() {
   grep -q 'OK (1 test)' "/tmp/$1.out"
 }
 run_check prepare
+adb shell am force-stop "$pkg"
 adb install -r nest/Switcher-Nest.apk
+sleep 2
 run_check verify
 adb logcat -c
 for pass in 1 2; do

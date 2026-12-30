@@ -17,6 +17,7 @@ public class UpgradeTest {
         assertFalse(Vault.prefs(ctx).getString("data","").contains("demo-key"));
         assertEquals("demo-key",Vault.get(ctx).getString("key"));
         Vault.record(ctx,"upgrade-marker");
+        assertTrue(Vault.prefs(ctx).getString("events","").contains("upgrade-marker"));
     }
     @Test public void verify()throws Exception{
         Context ctx=context();

@@ -19,7 +19,7 @@ class Vault {
     static void record(Context c,String line){
         SharedPreferences p=prefs(c);
         String stamp=new java.text.SimpleDateFormat("MM/dd HH:mm:ss",java.util.Locale.KOREA).format(new java.util.Date());
-        p.edit().putString("events",Retry.prepend(stamp+"  "+line,p.getString("events",""))).apply();
+        p.edit().putString("events",Retry.prepend(stamp+"  "+line,p.getString("events",""))).commit();
     }
     private static SecretKey key() throws Exception {
         KeyStore store=KeyStore.getInstance("AndroidKeyStore");
